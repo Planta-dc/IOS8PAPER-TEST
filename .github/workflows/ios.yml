@@ -42,9 +42,7 @@ jobs:
           -project IOS8Paper.xcodeproj
           -target IOS8Paper
           -sdk iphonesimulator
-          -destination 'generic/platform=iOS Simulator'
           -configuration Debug
           IPHONEOS_DEPLOYMENT_TARGET=12.0
           CODE_SIGNING_REQUIRED=NO
           CODE_SIGNING_ALLOWED=NO
-          ONLY_ACTIVE_ARCH=NO
