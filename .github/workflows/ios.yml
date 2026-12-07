@@ -32,17 +32,17 @@ jobs:
         run: xcodebuild -list -project IOS8Paper.xcodeproj
 
       - name: Build for iOS Simulator
-        # The committed project targets iOS 8.0, but GitHub-hosted runners ship
-        # Xcode 16+/26+ whose minimum supported deployment target is iOS 12.
-        # We override IPHONEOS_DEPLOYMENT_TARGET here ONLY to verify that the
-        # source compiles on the available toolchain. A real iOS 8 device build
-        # requires Xcode 7/8 with the iOS 8 SDK on a self-hosted macOS runner.
+        # The committed project targets iOS 12.0. This is the oldest deployment
+        # target modern Xcode (16/26, as shipped on GitHub-hosted runners)
+        # supports, so the project builds out of the box here. The code itself is
+        # written in an iOS 8-era style (UIKit, Objective-C + Swift bridge); to
+        # target iOS 8 for real, build on Xcode 7/8 with the iOS 8 SDK on a
+        # self-hosted macOS runner and lower IPHONEOS_DEPLOYMENT_TARGET.
         run: >-
           xcodebuild build
           -project IOS8Paper.xcodeproj
           -target IOS8Paper
           -sdk iphonesimulator
           -configuration Debug
-          IPHONEOS_DEPLOYMENT_TARGET=12.0
           CODE_SIGNING_REQUIRED=NO
           CODE_SIGNING_ALLOWED=NO

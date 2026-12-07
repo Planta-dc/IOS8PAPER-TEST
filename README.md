@@ -45,19 +45,19 @@ The app deliberately exercises both directions of the bridge:
 
 | Setting | Value |
 | --- | --- |
-| Minimum deployment target | **iOS 8.0** (authentic to the base) |
+| Minimum deployment target | **iOS 12.0** (minimum supported by modern Xcode) |
 | Device families | iPhone + iPad (`1,2`) |
 | Languages | Objective-C (ARC) + Swift 5 |
 | Frameworks | UIKit, Foundation, CoreGraphics |
 | Build system | `xcodebuild` / Xcode project (no CocoaPods yet) |
 
-> **Note on the iOS 8 target vs. modern toolchains.** Xcode 16/26 (the versions
-> shipped on GitHub-hosted runners) no longer support building for iOS 8 — their
-> minimum deployment target is iOS 12. The project therefore keeps `8.0` as its
-> committed target for authenticity, while CI overrides it to `12.0` *only* to
-> confirm the code compiles on the available toolchain. To produce a real iOS 8
-> device build, use **Xcode 7/8 with the iOS 8 SDK on a self-hosted macOS
-> runner**, or bump `IPHONEOS_DEPLOYMENT_TARGET` to your supported minimum.
+> **Note on the iOS 8 base vs. modern toolchains.** This base is written in an
+> iOS 8-era style — `UIKit`, an **Objective-C + Swift bridge**, manual view
+> code, no SwiftUI — to match what an iOS 8 app looked like in 2014. The
+> *committed* deployment target is **iOS 12.0** because that is the oldest target
+> current Xcode (16/26, as on GitHub-hosted runners) can build; Xcode refuses to
+> build for iOS 8. To ship for iOS 8 specifically, build on **Xcode 7/8 with the
+> iOS 8 SDK on a self-hosted macOS runner** and lower `IPHONEOS_DEPLOYMENT_TARGET`.
 
 ---
 
