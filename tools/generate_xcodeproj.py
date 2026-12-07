@@ -368,7 +368,6 @@ proj_release = [
 tgt_debug = [
     "ALWAYS_EMBED_SWIFT_STANDARD_LIBRARIES = YES;",
     "ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;",
-    "ASSETCATALOG_COMPILER_LAUNCHIMAGE_NAME = LaunchImage;",
     "CLANG_ENABLE_MODULES = YES;",
     "CODE_SIGN_IDENTITY = \"iPhone Developer\";",
     "\"CODE_SIGN_IDENTITY[sdk=iphoneos*]\" = \"iPhone Developer\";",
@@ -398,7 +397,6 @@ tgt_debug = [
 tgt_release = [
     "ALWAYS_EMBED_SWIFT_STANDARD_LIBRARIES = YES;",
     "ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;",
-    "ASSETCATALOG_COMPILER_LAUNCHIMAGE_NAME = LaunchImage;",
     "CLANG_ENABLE_MODULES = YES;",
     "CODE_SIGN_IDENTITY = \"iPhone Developer\";",
     "\"CODE_SIGN_IDENTITY[sdk=iphoneos*]\" = \"iPhone Developer\";",
