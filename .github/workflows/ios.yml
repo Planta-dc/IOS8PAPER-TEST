@@ -1,0 +1,50 @@
+name: iOS CI
+
+# Validates that the IOS8 Paper base app compiles on GitHub-hosted macOS runners.
+# Triggers on pushes to the mainline and to arena/* working branches, and on
+# pull requests targeting main.
+on:
+  push:
+    branches: ["main", "arena/**"]
+  pull_request:
+    branches: ["main"]
+
+# Cancel in-progress runs for the same ref so a new push supersedes an old one.
+concurrency:
+  group: ios-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Build & Validate (iOS Simulator)
+    runs-on: macos-15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Select Xcode 16.4
+        run: sudo xcode-select -s /Applications/Xcode_16.4.app
+
+      - name: Show Xcode version
+        run: xcodebuild -version
+
+      - name: Inspect project
+        run: xcodebuild -list -project IOS8Paper.xcodeproj
+
+      - name: Build for iOS Simulator
+        # The committed project targets iOS 8.0, but GitHub-hosted runners ship
+        # Xcode 16+/26+ whose minimum supported deployment target is iOS 12.
+        # We override IPHONEOS_DEPLOYMENT_TARGET here ONLY to verify that the
+        # source compiles on the available toolchain. A real iOS 8 device build
+        # requires Xcode 7/8 with the iOS 8 SDK on a self-hosted macOS runner.
+        run: >-
+          xcodebuild build
+          -project IOS8Paper.xcodeproj
+          -target IOS8Paper
+          -sdk iphonesimulator
+          -destination 'generic/platform=iOS Simulator'
+          -configuration Debug
+          IPHONEOS_DEPLOYMENT_TARGET=12.0
+          CODE_SIGNING_REQUIRED=NO
+          CODE_SIGNING_ALLOWED=NO
+          ONLY_ACTIVE_ARCH=NO

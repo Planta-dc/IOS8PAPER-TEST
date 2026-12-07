@@ -1,0 +1,40 @@
+# Xcode
+#
+# Mac OS X / Xcode temporary files
+.DS_Store
+*.swp
+*.lock
+
+# Build products
+build/
+DerivedData/
+*.hmap
+*.ipa
+*.dSYM.zip
+*.dSYM
+
+# Xcode user settings (per-developer, never commit)
+*.pbxuser
+*.mode1v3
+*.mode2v3
+*.perspectivev3
+xcuserdata/
+*.xcworkspace/xcuserdata/
+IOS8Paper.xcodeproj/xcuserdata/
+IOS8Paper.xcodeproj/project.xcworkspace/xcuserdata/
+
+# Xcode 8+ auto-generated schemes
+IOS8Paper.xcodeproj/xcshareddata/xcschemes/*.xcscheme
+
+# Swift package / CocoaPods / Carthage (added later if used)
+.swiftpm/
+Pods/
+Carthage/Build/
+
+# App icons / launch images are generated; ignore binaries if added
+# *.png  (keep source PNGs if you add them)
+
+# Editor / OS
+.idea/
+.vscode/
+*.xcodeproj/*.mode1v3
