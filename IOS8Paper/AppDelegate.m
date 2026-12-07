@@ -1,7 +1,5 @@
 #import "AppDelegate.h"
-// The generated Swift header exposes the Swift types (PaperViewController,
-// PaperTheme) to Objective-C. Its name follows the product module name.
-#import "IOS8Paper-Swift.h"
+#import "ViewController.h"
 
 @implementation AppDelegate
 
@@ -9,11 +7,11 @@
     self.window = [[UIWindow alloc] initWithFrame:[[UIScreen mainScreen] bounds]];
     self.window.backgroundColor = [UIColor whiteColor];
 
-    // The root view controller is implemented in Swift and reached from
-    // Objective-C through the Swift bridging header.
-    PaperViewController *paperViewController = [[PaperViewController alloc] init];
+    // ISOLATION BUILD: root is the Objective-C ViewController directly.
+    // (The Swift/Obj-C bridge is restored after diagnosing the CI failure.)
+    ViewController *rootViewController = [[ViewController alloc] init];
     UINavigationController *navigationController =
-        [[UINavigationController alloc] initWithRootViewController:paperViewController];
+        [[UINavigationController alloc] initWithRootViewController:rootViewController];
 
     self.window.rootViewController = navigationController;
     [self.window makeKeyAndVisible];

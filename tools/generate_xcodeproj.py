@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""Generate IOS8Paper.xcodeproj/project.pbxproj.
+"""Generate IOS8Paper.xcodeproj/project.pbxproj (PURE OBJECTIVE-C ISOLATION BUILD).
 
-Produces a hand-authored but valid Xcode project for the IOS8 Paper base app
-(Objective-C + Swift bridge). Re-run this whenever source files are added or
-removed so the project stays in sync with the file tree.
+Temporary diagnostic variant: no Swift files, no bridging header. Used to
+determine whether the Swift/Obj-C bridge is what breaks the CI build. The real
+generator (with Swift) is backed up at /tmp/gen_with_swift.py.
 """
 import os
 import uuid
@@ -18,14 +18,10 @@ def mid(seed):
     return ("A" + h)[:24]
 
 
-# Identity map -------------------------------------------------------------
 appdelegate_h = mid("AppDelegate.h")
 appdelegate_m = mid("AppDelegate.m")
 viewcontroller_h = mid("ViewController.h")
 viewcontroller_m = mid("ViewController.m")
-bridging_h = mid("BridgingHeader.h")
-paper_vc = mid("PaperViewController.swift")
-paper_theme = mid("PaperTheme.swift")
 images = mid("Images.xcassets")
 infoplist = mid("Info.plist")
 app_product = mid("IOS8Paper.app")
@@ -36,8 +32,6 @@ coregraphics = mid("CoreGraphics.framework")
 
 bf_appdelegate_m = mid("BF.AppDelegate.m")
 bf_viewcontroller_m = mid("BF.ViewController.m")
-bf_paper_vc = mid("BF.PaperViewController.swift")
-bf_paper_theme = mid("BF.PaperTheme.swift")
 bf_images = mid("BF.Images.xcassets")
 bf_foundation = mid("BF.Foundation")
 bf_uikit = mid("BF.UIKit")
@@ -45,7 +39,6 @@ bf_coregraphics = mid("BF.CoreGraphics")
 
 grp_root = mid("Group.Root")
 grp_ios8paper = mid("Group.IOS8Paper")
-grp_paper = mid("Group.Paper")
 grp_supporting = mid("Group.Supporting")
 grp_frameworks = mid("Group.Frameworks")
 grp_products = mid("Group.Products")
@@ -80,8 +73,6 @@ line("")
 line("/* Begin PBXBuildFile section */")
 line("\t\t" + bf_appdelegate_m + " /* AppDelegate.m in Sources */ = {isa = PBXBuildFile; fileRef = " + appdelegate_m + " /* AppDelegate.m */; };")
 line("\t\t" + bf_viewcontroller_m + " /* ViewController.m in Sources */ = {isa = PBXBuildFile; fileRef = " + viewcontroller_m + " /* ViewController.m */; };")
-line("\t\t" + bf_paper_vc + " /* PaperViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = " + paper_vc + " /* PaperViewController.swift */; };")
-line("\t\t" + bf_paper_theme + " /* PaperTheme.swift in Sources */ = {isa = PBXBuildFile; fileRef = " + paper_theme + " /* PaperTheme.swift */; };")
 line("\t\t" + bf_images + " /* Images.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = " + images + " /* Images.xcassets */; };")
 line("\t\t" + bf_foundation + " /* Foundation.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = " + foundation + " /* Foundation.framework */; };")
 line("\t\t" + bf_uikit + " /* UIKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = " + uikit + " /* UIKit.framework */; };")
@@ -93,9 +84,6 @@ line("\t\t" + appdelegate_h + " /* AppDelegate.h */ = {isa = PBXFileReference; f
 line("\t\t" + appdelegate_m + " /* AppDelegate.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; path = AppDelegate.m; sourceTree = \"<group>\"; };")
 line("\t\t" + viewcontroller_h + " /* ViewController.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = ViewController.h; sourceTree = \"<group>\"; };")
 line("\t\t" + viewcontroller_m + " /* ViewController.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; path = ViewController.m; sourceTree = \"<group>\"; };")
-line("\t\t" + bridging_h + " /* IOS8Paper-Bridging-Header.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = IOS8Paper-Bridging-Header.h; sourceTree = \"<group>\"; };")
-line("\t\t" + paper_vc + " /* PaperViewController.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = PaperViewController.swift; sourceTree = \"<group>\"; };")
-line("\t\t" + paper_theme + " /* PaperTheme.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = PaperTheme.swift; sourceTree = \"<group>\"; };")
 line("\t\t" + images + " /* Images.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Images.xcassets; sourceTree = \"<group>\"; };")
 line("\t\t" + infoplist + " /* Info.plist */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = \"<group>\"; };")
 line("\t\t" + app_product + " /* IOS8Paper.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = IOS8Paper.app; sourceTree = BUILT_PRODUCTS_DIR; };")
@@ -134,21 +122,10 @@ line("\t\t\t\t" + appdelegate_h + " /* AppDelegate.h */,")
 line("\t\t\t\t" + appdelegate_m + " /* AppDelegate.m */,")
 line("\t\t\t\t" + viewcontroller_h + " /* ViewController.h */,")
 line("\t\t\t\t" + viewcontroller_m + " /* ViewController.m */,")
-line("\t\t\t\t" + bridging_h + " /* IOS8Paper-Bridging-Header.h */,")
-line("\t\t\t\t" + grp_paper + " /* Paper */,")
 line("\t\t\t\t" + images + " /* Images.xcassets */,")
 line("\t\t\t\t" + grp_supporting + " /* Supporting Files */,")
 line("\t\t\t);")
 line("\t\t\tpath = IOS8Paper;")
-line("\t\t\tsourceTree = \"<group>\";")
-line("\t\t};")
-line("\t\t" + grp_paper + " /* Paper */ = {")
-line("\t\t\tisa = PBXGroup;")
-line("\t\t\tchildren = (")
-line("\t\t\t\t" + paper_vc + " /* PaperViewController.swift */,")
-line("\t\t\t\t" + paper_theme + " /* PaperTheme.swift */,")
-line("\t\t\t);")
-line("\t\t\tpath = Paper;")
 line("\t\t\tsourceTree = \"<group>\";")
 line("\t\t};")
 line("\t\t" + grp_supporting + " /* Supporting Files */ = {")
@@ -209,7 +186,6 @@ line("\t\t\t\tORGANIZATIONNAME = Planta;")
 line("\t\t\t\tTargetAttributes = {")
 line("\t\t\t\t\t" + target + " = {")
 line("\t\t\t\t\t\tCreatedOnToolsVersion = 16.4;")
-line("\t\t\t\t\t\tLastSwiftMigration = 1600;")
 line("\t\t\t\t\t};")
 line("\t\t\t\t};")
 line("\t\t\t};")
@@ -247,8 +223,6 @@ line("\t\t\tisa = PBXSourcesBuildPhase;")
 line("\t\t\tbuildActionMask = 2147483647;")
 line("\t\t\tfiles = (")
 line("\t\t\t\t" + bf_appdelegate_m + " /* AppDelegate.m in Sources */,")
-line("\t\t\t\t" + bf_paper_theme + " /* PaperTheme.swift in Sources */,")
-line("\t\t\t\t" + bf_paper_vc + " /* PaperViewController.swift in Sources */,")
 line("\t\t\t\t" + bf_viewcontroller_m + " /* ViewController.m in Sources */,")
 line("\t\t\t);")
 line("\t\t\trunOnlyForDeploymentPostprocessing = 0;")
@@ -366,13 +340,11 @@ proj_release = [
 ]
 
 tgt_debug = [
-    "ALWAYS_EMBED_SWIFT_STANDARD_LIBRARIES = YES;",
     "ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;",
     "CLANG_ENABLE_MODULES = YES;",
     "CODE_SIGN_IDENTITY = \"iPhone Developer\";",
     "\"CODE_SIGN_IDENTITY[sdk=iphoneos*]\" = \"iPhone Developer\";",
     "CURRENT_PROJECT_VERSION = 1;",
-    "DEFINES_MODULE = YES;",
     "ENABLE_TESTABILITY = YES;",
     "GCC_PREPROCESSOR_DEFINITIONS = (",
     "\t\t\t\t\t\"DEBUG=1\",",
@@ -387,21 +359,15 @@ tgt_debug = [
     "MARKETING_VERSION = 1.0;",
     "PRODUCT_BUNDLE_IDENTIFIER = com.planta.ios8paper;",
     "PRODUCT_NAME = \"$(TARGET_NAME)\";",
-    "SWIFT_EMIT_LOC_STRINGS = YES;",
-    "SWIFT_OBJC_BRIDGING_HEADER = IOS8Paper/IOS8Paper-Bridging-Header.h;",
-    "SWIFT_OPTIMIZATION_LEVEL = \"-Onone\";",
-    "SWIFT_VERSION = 5.0;",
     "TARGETED_DEVICE_FAMILY = \"1,2\";",
 ]
 
 tgt_release = [
-    "ALWAYS_EMBED_SWIFT_STANDARD_LIBRARIES = YES;",
     "ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;",
     "CLANG_ENABLE_MODULES = YES;",
     "CODE_SIGN_IDENTITY = \"iPhone Developer\";",
     "\"CODE_SIGN_IDENTITY[sdk=iphoneos*]\" = \"iPhone Developer\";",
     "CURRENT_PROJECT_VERSION = 1;",
-    "DEFINES_MODULE = YES;",
     "INFOPLIST_FILE = IOS8Paper/Info.plist;",
     "IPHONEOS_DEPLOYMENT_TARGET = 12.0;",
     "LD_RUNPATH_SEARCH_PATHS = (",
@@ -411,9 +377,6 @@ tgt_release = [
     "MARKETING_VERSION = 1.0;",
     "PRODUCT_BUNDLE_IDENTIFIER = com.planta.ios8paper;",
     "PRODUCT_NAME = \"$(TARGET_NAME)\";",
-    "SWIFT_EMIT_LOC_STRINGS = YES;",
-    "SWIFT_OBJC_BRIDGING_HEADER = IOS8Paper/IOS8Paper-Bridging-Header.h;",
-    "SWIFT_VERSION = 5.0;",
     "TARGETED_DEVICE_FAMILY = \"1,2\";",
 ]
 
