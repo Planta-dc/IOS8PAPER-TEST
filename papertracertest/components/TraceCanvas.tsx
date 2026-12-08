@@ -1,6 +1,5 @@
+import { useState, useCallback } from 'react';
 import {
-  useState,
-  useCallback,
   StyleSheet,
   View,
   Image,
@@ -10,7 +9,7 @@ import {
   TouchableOpacity,
   PanResponder,
 } from 'react-native';
-import { RefreshCw, Lock, RotateCw, RotateCcw, Maximize, Minimize } from 'lucide-react-native';
+import { RefreshCw, RotateCw, RotateCcw, Lock } from 'lucide-react-native';
 
 const { width: SCREEN_WIDTH, height: SCREEN_HEIGHT } = Dimensions.get('window');
 const CANVAS_HEIGHT = SCREEN_HEIGHT - (Platform.OS === 'android' ? 24 : 0);
@@ -21,6 +20,7 @@ type Props = {
   brightness: number;
   contrastOutline: boolean;
   onReset: () => void;
+  recenterKey: number;
 };
 
 export default function TraceCanvas({
@@ -29,11 +29,20 @@ export default function TraceCanvas({
   brightness,
   contrastOutline,
   onReset,
+  recenterKey,
 }: Props) {
   const [scale, setScale] = useState(0.75);
   const [tx, setTx] = useState(0);
   const [ty, setTy] = useState(-CANVAS_HEIGHT * 0.08);
   const [rot, setRot] = useState(0);
+
+  // Recenter when the key changes
+  useCallback(() => {
+    setScale(0.75);
+    setTx(0);
+    setTy(-CANVAS_HEIGHT * 0.08);
+    setRot(0);
+  }, [recenterKey]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const panResponder = useCallback(
     PanResponder.create({
@@ -49,6 +58,9 @@ export default function TraceCanvas({
   );
 
   const dimOpacity = Math.max(0, Math.min(1, (100 - brightness) / 100) * 0.85);
+
+  // Hide controls when locked (Papercopy: toolbar auto-hides when locked)
+  const showControls = !locked;
 
   return (
     <View style={styles.canvas}>
@@ -82,24 +94,20 @@ export default function TraceCanvas({
       {/* Contrast outline overlay */}
       {contrastOutline && <View style={styles.outlineOverlay} />}
 
-      {/* Controls */}
-      <View style={styles.controls}>
-        <TouchableOpacity style={styles.controlButton} onPress={onReset}>
-          <RefreshCw size={20} color="#ffffff" strokeWidth={2.4} />
-        </TouchableOpacity>
-        <TouchableOpacity style={styles.controlButton} onPress={() => setRot((r) => r - 15)}>
-          <RotateCcw size={20} color="#ffffff" strokeWidth={2.4} />
-        </TouchableOpacity>
-        <TouchableOpacity style={styles.controlButton} onPress={() => setRot((r) => r + 15)}>
-          <RotateCw size={20} color="#ffffff" strokeWidth={2.4} />
-        </TouchableOpacity>
-        <TouchableOpacity
-          style={[styles.controlButton, locked && styles.controlButtonActive]}
-          onPress={() => {}}
-        >
-          <Lock size={20} color={locked ? '#22c55e' : '#94a3b8'} strokeWidth={2.4} />
-        </TouchableOpacity>
-      </View>
+      {/* Controls — hidden when locked */}
+      {showControls && (
+        <View style={styles.controls}>
+          <TouchableOpacity style={styles.controlButton} onPress={onReset}>
+            <RefreshCw size={20} color="#ffffff" strokeWidth={2.4} />
+          </TouchableOpacity>
+          <TouchableOpacity style={styles.controlButton} onPress={() => setRot((r) => r - 15)}>
+            <RotateCcw size={20} color="#ffffff" strokeWidth={2.4} />
+          </TouchableOpacity>
+          <TouchableOpacity style={styles.controlButton} onPress={() => setRot((r) => r + 15)}>
+            <RotateCw size={20} color="#ffffff" strokeWidth={2.4} />
+          </TouchableOpacity>
+        </View>
+      )}
     </View>
   );
 }
@@ -138,9 +146,5 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     borderWidth: 1,
     borderColor: 'rgba(255, 255, 255, 0.35)',
-  },
-  controlButtonActive: {
-    backgroundColor: 'rgba(34, 197, 94, 0.9)',
-    borderColor: 'rgba(34, 197, 94, 1)',
   },
 });

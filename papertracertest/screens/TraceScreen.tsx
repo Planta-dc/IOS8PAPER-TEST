@@ -1,4 +1,4 @@
-import { useState, useCallback } from 'react';
+import { useState, useCallback, useEffect, useRef } from 'react';
 import {
   StyleSheet,
   Text,
@@ -6,12 +6,15 @@ import {
   TouchableOpacity,
   Dimensions,
   Platform,
+  BackHandler,
 } from 'react-native';
-import { ArrowLeft, Shield, Sun, Plus, Minus, Monitor } from 'lucide-react-native';
+import * as Brightness from 'expo-brightness';
+import * as KeepAwake from 'expo-keep-awake';
+import { ArrowLeft, Shield, Sun, Plus, Minus, RotateCw, RotateCcw, Maximize } from 'lucide-react-native';
 
 import TraceCanvas from '../components/TraceCanvas';
 
-const { width: SCREEN_WIDTH } = Dimensions.get('window');
+const { width: SCREEN_WIDTH, height: SCREEN_HEIGHT } = Dimensions.get('window');
 
 type Props = {
   imageUri: string;
@@ -22,22 +25,79 @@ export default function TraceScreen({ imageUri, onBack }: Props) {
   const [locked, setLocked] = useState(false);
   const [brightness, setBrightness] = useState(70); // 0..100, higher = brighter
   const [contrastOutline, setContrastOutline] = useState(false);
+  const [toolbarVisible, setToolbarVisible] = useState(true);
+  const [recenterKey, setRecenterKey] = useState(0);
+  const originalBrightness = useRef<number | null>(null);
 
-  const handleLock = useCallback(() => setLocked((l) => !l), []);
+  // Lock: freeze image, max brightness, keep screen awake, hide toolbar
+  // Unlock: restore brightness, release wake lock, show toolbar
+  useEffect(() => {
+    if (locked) {
+      // Save current brightness and set to max
+      Brightness.getBrightnessAsync().then((b) => {
+        originalBrightness.current = b;
+        Brightness.setBrightnessAsync(1);
+      });
+      KeepAwake.activateAsync();
+      setToolbarVisible(false);
+    } else {
+      // Restore original brightness
+      if (originalBrightness.current != null) {
+        Brightness.setBrightnessAsync(originalBrightness.current);
+        originalBrightness.current = null;
+      }
+      KeepAwake.deactivateAsync();
+      setToolbarVisible(true);
+    }
+  }, [locked]);
+
+  // Restore brightness on unmount
+  useEffect(() => {
+    return () => {
+      if (originalBrightness.current != null) {
+        Brightness.setBrightnessAsync(originalBrightness.current);
+      }
+      KeepAwake.deactivateAsync();
+    };
+  }, []);
+
+  const handleLock = useCallback(() => {
+    setLocked((l) => !l);
+  }, []);
+
+  const handleRecenter = useCallback(() => {
+    setRecenterKey((k) => k + 1);
+  }, []);
+
+  const handleBack = useCallback((): boolean => {
+    if (locked) {
+      // If locked, back button unlocks first instead of exiting
+      setLocked(false);
+      return true;
+    }
+    return false;
+  }, []);
+
+  useEffect(() => {
+    BackHandler.addEventListener('hardwareBackPress', handleBack);
+    return () => BackHandler.removeEventListener('hardwareBackPress', handleBack);
+  }, [handleBack]);
 
   return (
     <View style={styles.container}>
-      {/* Top bar */}
-      <View style={styles.topBar}>
-        <TouchableOpacity style={styles.iconButton} onPress={onBack}>
-          <ArrowLeft size={22} color="#ffffff" strokeWidth={2.4} />
-        </TouchableOpacity>
-        <Text style={styles.title}>Trace</Text>
-        <TouchableOpacity style={styles.iconButton} onPress={handleLock}>
-          <Shield size={22} color={locked ? '#22c55e' : '#94a3b8'} strokeWidth={2.4} />
-        </TouchableOpacity>
-        <Text style={styles.lockText}>{locked ? 'LOCKED' : 'UNLOCKED'}</Text>
-      </View>
+      {/* Top bar — hidden when locked */}
+      {!locked && toolbarVisible && (
+        <View style={styles.topBar}>
+          <TouchableOpacity style={styles.iconButton} onPress={onBack}>
+            <ArrowLeft size={22} color="#ffffff" strokeWidth={2.4} />
+          </TouchableOpacity>
+          <Text style={styles.title}>Trace</Text>
+          <TouchableOpacity style={styles.iconButton} onPress={handleLock}>
+            <Shield size={22} color="#22c55e" strokeWidth={2.4} />
+          </TouchableOpacity>
+          <Text style={styles.lockText}>LOCKED</Text>
+        </View>
+      )}
 
       <TraceCanvas
         imageUri={imageUri}
@@ -48,46 +108,61 @@ export default function TraceScreen({ imageUri, onBack }: Props) {
           setBrightness(70);
           setContrastOutline(false);
         }}
+        recenterKey={recenterKey}
       />
 
-      {/* Bottom controls */}
-      <View style={styles.bottomControls}>
-        <View style={styles.sliderCard}>
-          <Sun size={18} color="#fbbf24" strokeWidth={2} />
-          <Text style={styles.sliderLabel}>Brightness {brightness}</Text>
-          <View style={styles.brightnessRow}>
-            <TouchableOpacity
-              style={styles.btn}
-              onPress={() => setBrightness((b) => Math.max(0, b - 10))}
-            >
-              <Minus size={18} color="#ffffff" strokeWidth={2.4} />
-            </TouchableOpacity>
-            <TouchableOpacity
-              style={styles.btn}
-              onPress={() => setBrightness((b) => Math.min(100, b + 10))}
-            >
-              <Plus size={18} color="#ffffff" strokeWidth={2.4} />
-            </TouchableOpacity>
+      {/* Bottom controls — hidden when locked */}
+      {!locked && toolbarVisible && (
+        <View style={styles.bottomControls}>
+          <View style={styles.sliderCard}>
+            <Sun size={18} color="#fbbf24" strokeWidth={2} />
+            <Text style={styles.sliderLabel}>Brightness {brightness}</Text>
+            <View style={styles.brightnessRow}>
+              <TouchableOpacity
+                style={styles.btn}
+                onPress={() => setBrightness((b) => Math.max(0, b - 10))}
+              >
+                <Minus size={18} color="#ffffff" strokeWidth={2.4} />
+              </TouchableOpacity>
+              <TouchableOpacity
+                style={styles.btn}
+                onPress={() => setBrightness((b) => Math.min(100, b + 10))}
+              >
+                <Plus size={18} color="#ffffff" strokeWidth={2.4} />
+              </TouchableOpacity>
+            </View>
+            <Monitor size={18} color="#64748b" strokeWidth={2} />
+            <Text style={styles.hint}>dim screen to trace through paper</Text>
           </View>
-          <Monitor size={18} color="#64748b" strokeWidth={2} />
-          <Text style={styles.hint}>dim screen to trace through paper</Text>
-        </View>
 
-        <TouchableOpacity
-          style={[
-            styles.toggleCard,
-            contrastOutline && styles.toggleCardActive,
-          ]}
-          onPress={() => setContrastOutline((c) => !c)}
-        >
-          <Monitor size={18} color={contrastOutline ? '#22c55e' : '#94a3b8'} strokeWidth={2} />
-          <Text style={[
-            styles.toggleLabel,
-            contrastOutline && styles.toggleLabelActive,
-          ]}>
-            Contrast outline
-          </Text>
-        </TouchableOpacity>
+          <TouchableOpacity
+            style={[
+              styles.toggleCard,
+              contrastOutline && styles.toggleCardActive,
+            ]}
+            onPress={() => setContrastOutline((c) => !c)}
+          >
+            <Monitor size={18} color={contrastOutline ? '#22c55e' : '#94a3b8'} strokeWidth={2} />
+            <Text style={[
+              styles.toggleLabel,
+              contrastOutline && styles.toggleLabelActive,
+            ]}>
+              Contrast outline
+            </Text>
+          </TouchableOpacity>
+
+          <TouchableOpacity style={styles.recenterBtn} onPress={handleRecenter}>
+            <Maximize size={18} color="#ffffff" strokeWidth={2.4} />
+          </TouchableOpacity>
+        </View>
+      )}
+
+      {/* Lock indicator — always visible, even when toolbar hidden */}
+      <View style={[styles.lockIndicator, locked && styles.lockIndicatorActive]}>
+        <Shield size={16} color={locked ? '#22c55e' : '#64748b'} strokeWidth={2} />
+        <Text style={[styles.lockIndicatorText, locked && styles.lockIndicatorTextActive]}>
+          {locked ? 'LOCKED' : 'UNLOCKED'}
+        </Text>
       </View>
     </View>
   );
@@ -184,6 +259,43 @@ const styles = StyleSheet.create({
     fontWeight: '600',
   },
   toggleLabelActive: {
+    color: '#22c55e',
+  },
+  recenterBtn: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    backgroundColor: 'rgba(0, 0, 0, 0.55)',
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderWidth: 1,
+    borderColor: 'rgba(255, 255, 255, 0.35)',
+    marginLeft: 8,
+  },
+  lockIndicator: {
+    position: 'absolute',
+    top: Platform.OS === 'android' ? 26 : 10,
+    right: 16,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    backgroundColor: 'rgba(0, 0, 0, 0.5)',
+    borderRadius: 20,
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    borderWidth: 1,
+    borderColor: 'rgba(255, 255, 255, 0.2)',
+  },
+  lockIndicatorActive: {
+    backgroundColor: 'rgba(34, 197, 94, 0.2)',
+    borderColor: 'rgba(34, 197, 94, 0.5)',
+  },
+  lockIndicatorText: {
+    color: '#64748b',
+    fontSize: 12,
+    fontWeight: '600',
+  },
+  lockIndicatorTextActive: {
     color: '#22c55e',
   },
 });
