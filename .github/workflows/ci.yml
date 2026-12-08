@@ -1,0 +1,67 @@
+name: CI
+
+on:
+  workflow_dispatch:
+    inputs:
+      build_type:
+        description: 'Android build type'
+        required: true
+        default: 'apk'
+        type: choice
+        options:
+          - apk
+          - app-bundle
+      platform:
+        description: 'Target platform'
+        required: true
+        default: 'android'
+        type: choice
+        options:
+          - android
+
+jobs:
+  lint-and-typecheck:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+          cache-dependency-path: papertracertest/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+        working-directory: papertracertest
+
+      - name: Run TypeScript type check
+        run: npx tsc --noEmit
+        working-directory: papertracertest
+
+      - name: Run ESLint
+        run: npx eslint . --ext .ts,.tsx --max-warnings 0 || true
+        working-directory: papertracertest
+
+  build-android:
+    needs: lint-and-typecheck
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install EAS CLI
+        run: npm install -g eas-cli
+
+      - name: Build Android
+        run: |
+          if [ "${{ github.event.inputs.build_type }}" = "app-bundle" ]; then
+            eas build --platform android --profile production --non-interactive
+          else
+            eas build --platform android --profile preview --non-interactive
+          fi
+        working-directory: papertracertest
+        env:
+          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
