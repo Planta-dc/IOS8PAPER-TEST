@@ -1,10 +1,23 @@
 name: CI
 
 on:
-  push:
-    branches: [arena/ecf5a6fb-ios8paper-test, main]
-  pull_request:
-    branches: [main]
+  workflow_dispatch:
+    inputs:
+      build_type:
+        description: 'Android build type'
+        required: true
+        default: 'apk'
+        type: choice
+        options:
+          - apk
+          - app-bundle
+      platform:
+        description: 'Target platform'
+        required: true
+        default: 'android'
+        type: choice
+        options:
+          - android
 
 jobs:
   lint-and-typecheck:
@@ -35,7 +48,6 @@ jobs:
   build-android:
     needs: lint-and-typecheck
     runs-on: ubuntu-latest
-    if: github.ref == 'refs/heads/arena/ecf5a6fb-ios8paper-test'
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -43,14 +55,13 @@ jobs:
       - name: Install EAS CLI
         run: npm install -g eas-cli
 
-      - name: Configure EAS
-        run: eas credentials:generate --non-interactive || true
-        working-directory: papertracertest
-        env:
-          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
-
-      - name: Build Android APK
-        run: eas build --platform android --profile preview --non-interactive
+      - name: Build Android
+        run: |
+          if [ "${{ github.event.inputs.build_type }}" = "app-bundle" ]; then
+            eas build --platform android --profile production --non-interactive
+          else
+            eas build --platform android --profile preview --non-interactive
+          fi
         working-directory: papertracertest
         env:
           EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
